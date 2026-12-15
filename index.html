@@ -1142,7 +1142,6 @@
     @media (min-width: 640px) {
       .theme-label { display: inline; }
       .index-grid { grid-template-columns: repeat(4, 1fr); }
-      .filters-row { grid-template-columns: 2fr 1fr; }
       .sliders-grid { grid-template-columns: repeat(3, 1fr); }
       .cards-grid { grid-template-columns: repeat(2, 1fr); }
       .stats-grid { grid-template-columns: repeat(5, 1fr); }
@@ -1390,12 +1389,6 @@
       <div class="panel">
         <div class="filters-row">
           <input type="text" id="searchInput" class="input-box" placeholder="🔍 Buscar por nome do prato ou ingrediente..." oninput="applyFilters()">
-          <select id="sortSelect" class="select-box" onchange="applyFilters()">
-            <option value="page">Ordenar: Página do Livro</option>
-            <option value="kcal-asc">Menor Caloria</option>
-            <option value="prot-desc">Maior Proteína</option>
-            <option value="time-asc">Mais Rápido</option>
-          </select>
         </div>
 
         <div style="margin-bottom:10px;">
@@ -2703,7 +2696,17 @@
       function renderFilterChips() {
         var mBox = document.getElementById('methodChips');
         if (mBox) {
-          mBox.innerHTML = METHODS.map(function(m) {
+          var chapterRecipes = filters.chapter === 'all'
+            ? RECIPES
+            : RECIPES.filter(function(r) { return r.cap === filters.chapter; });
+          var availableMethods = METHODS.filter(function(m) {
+            if (m === 'Todos') return true;
+            return chapterRecipes.some(function(r) { return r.method === m; });
+          });
+          if (availableMethods.indexOf(filters.method) === -1) {
+            filters.method = 'Todos';
+          }
+          mBox.innerHTML = availableMethods.map(function(m) {
             return '<button type="button" class="chip ' + (filters.method === m ? 'active' : '') + '" onclick="selectMethod(\'' + esc(m) + '\')">' + esc(m) + '</button>';
           }).join('');
         }
@@ -2720,6 +2723,7 @@
       window.selectChapter = function(capId) {
         filters.chapter = capId;
         renderIndex();
+        renderFilterChips();
         renderCatalog();
       };
 
@@ -2749,14 +2753,12 @@
 
       window.applyFilters = function() {
         filters.search = document.getElementById('searchInput').value || '';
-        filters.sort = document.getElementById('sortSelect').value || 'page';
         renderCatalog();
       };
 
       window.resetFilters = function() {
         filters = { chapter: 'all', search: '', sort: 'page', method: 'Todos', tags: [], maxKcal: 480, minProt: 15, maxTime: 55 };
         document.getElementById('searchInput').value = '';
-        document.getElementById('sortSelect').value = 'page';
         document.getElementById('maxKcalSlider').value = 480;
         document.getElementById('minProtSlider').value = 15;
         document.getElementById('maxTimeSlider').value = 55;
